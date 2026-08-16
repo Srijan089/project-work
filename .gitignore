@@ -67,3 +67,10 @@ desktop.ini
 # (stack traces, user data). Never commit them.
 *.log
 logs/
+
+# --------------------------------------------------
+# 📖 LOCAL LEARNING & STUDY NOTES (Not pushed to Git)
+# --------------------------------------------------
+LEARNING_NOTES.md
+notes/
+
