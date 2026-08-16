@@ -1,0 +1,69 @@
+# ============================================
+# WHY .gitignore EXISTS:
+# Think of .gitignore like a "DO NOT SHIP" list.
+# Some files are personal (your IDE settings),
+# some are generated (compiled .class files),
+# and some are DANGEROUS (database passwords).
+# Git will completely ignore anything listed here.
+# ============================================
+
+# --------------------------------------------------
+# 🔒 SECRETS — The #1 reason .gitignore exists
+# --------------------------------------------------
+# .env contains your DATABASE_URL with username and
+# password. If this gets pushed to GitHub, anyone in
+# the world can connect to your database.
+# This is the #1 fresher mistake in production.
+.env
+.env.local
+.env.production
+
+# --------------------------------------------------
+# 📦 BUILD OUTPUT — Generated files, not source code
+# --------------------------------------------------
+# Maven compiles your .java files into .class files
+# inside the target/ folder. These are machine-generated;
+# anyone who clones your repo can regenerate them by
+# running `mvn clean install`. Never commit generated files.
+target/
+
+# --------------------------------------------------
+# 💻 IDE FILES — Personal to YOUR machine
+# --------------------------------------------------
+# These store YOUR editor preferences (font size,
+# theme, breakpoints). Your teammate uses different
+# settings. Committing these causes constant merge
+# conflicts over things that don't matter.
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# VS Code
+.vscode/
+
+# Eclipse
+.classpath
+.project
+.settings/
+
+# --------------------------------------------------
+# 🖥️ OS FILES — Operating system junk
+# --------------------------------------------------
+# macOS creates .DS_Store in every folder (stores
+# folder view preferences). Windows creates Thumbs.db
+# (thumbnail cache). These are OS-level noise.
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --------------------------------------------------
+# 📋 LOGS — Runtime output, not source code
+# --------------------------------------------------
+# Log files are generated when the app runs.
+# They can be huge and contain sensitive info
+# (stack traces, user data). Never commit them.
+*.log
+logs/

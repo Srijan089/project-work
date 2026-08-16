@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    ============================================
+    WHAT IS pom.xml?
+    ============================================
+    POM = Project Object Model.
+    This is Maven's configuration file — the "brain" of your Java project.
+
+    Think of it like a grocery list for your project:
+    - "I need Spring Boot version 3.3.x"
+    - "I need the PostgreSQL database driver"
+    - "I need input validation support"
+
+    Maven reads this file, downloads everything from the internet,
+    and knows how to compile, test, and package your project.
+
+    Without this file, Java doesn't know what libraries to use,
+    what version of Java to compile with, or how to run your app.
+    ============================================
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         https://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <!--
+        modelVersion: Always "4.0.0" — this is the POM schema version.
+        Every Maven project has this. It's like saying
+        "this file follows the POM 4.0 format."
+        You will never change this value.
+    -->
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+        ============================================
+        PARENT: Spring Boot Starter Parent
+        ============================================
+        WHY: Instead of manually configuring 50+ settings
+        (Java version, plugin versions, dependency versions),
+        we inherit them from Spring Boot's parent POM.
+
+        Real-life analogy: When you buy a franchise (McDonald's),
+        you inherit the recipes, branding, processes. You don't
+        invent everything from scratch. This parent POM is
+        Spring Boot's "franchise kit."
+
+        It gives us:
+        - Default Java version settings
+        - Pre-tested dependency versions (so libraries don't clash)
+        - Maven plugin configurations for building Spring Boot apps
+    -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.3.6</version>
+        <!-- relativePath empty = always download from Maven Central, not local -->
+        <relativePath/>
+    </parent>
+
+    <!--
+        ============================================
+        PROJECT COORDINATES — Your project's "passport"
+        ============================================
+        These 3 values uniquely identify your project
+        in the entire Maven ecosystem (like a full name + address).
+
+        groupId:    Your organization (reversed domain name)
+        artifactId: The project name (like a module name)
+        version:    Current version of your project
+
+        Together: com.shortly:url-shortener:0.0.1-SNAPSHOT
+        This is globally unique — no one else has this exact combo.
+    -->
+    <groupId>com.shortly</groupId>
+    <artifactId>url-shortener</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+
+    <!--
+        SNAPSHOT means "this is a work-in-progress version."
+        When you release for real, you'd change it to "1.0.0"
+        (without SNAPSHOT). Maven treats SNAPSHOTs differently —
+        it knows they can change and re-downloads them.
+    -->
+
+    <name>url-shortener</name>
+    <description>Shortly — URL Shortener API with Click Analytics</description>
+
+    <!--
+        ============================================
+        JAVA VERSION
+        ============================================
+        We're using Java 17 because:
+        1. It's an LTS (Long Term Support) release — stable for production
+        2. Spring Boot 3.x REQUIRES Java 17 minimum
+        3. Most companies use Java 17 or 21 in 2026
+    -->
+    <properties>
+        <java.version>17</java.version>
+    </properties>
+
+    <!--
+        ============================================
+        DEPENDENCIES — The libraries your project needs
+        ============================================
+        Each <dependency> is a library that Maven downloads
+        and adds to your project. Think of each one as a
+        tool in your toolbox — you only add what you need.
+    -->
+    <dependencies>
+
+        <!--
+            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            1. SPRING BOOT STARTER WEB
+            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            WHAT: Gives you everything to build a REST API:
+              - Embedded Tomcat server (no need to install a server separately)
+              - Spring MVC (@RestController, @GetMapping, @PostMapping)
+              - JSON serialization (Java objects ↔ JSON automatically)
+
+            WHY WE NEED IT: Our entire project IS a REST API.
+            Without this, we can't handle HTTP requests at all.
+
+            REAL-LIFE: This is like the kitchen equipment in a restaurant.
+            Without it, you can't cook (handle requests) or serve (send responses).
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <!--
+            NOTE: No <version> tag here! The version comes from
+            the parent POM (spring-boot-starter-parent). This is
+            why we declared the parent — it manages all versions
+            so we don't get version conflicts between libraries.
+        -->
+
+        <!--
+            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            2. SPRING BOOT STARTER JDBC
+            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            WHAT: Gives you tools to talk to a database:
+              - JdbcTemplate (write SQL queries safely)
+              - Connection pooling (HikariCP — reuses DB connections)
+              - Transaction management
+
+            WHY WE NEED IT: We need to INSERT urls, INSERT clicks,
+            and SELECT analytics from PostgreSQL.
+
+            WHY JDBC AND NOT JPA?
+            JPA (Hibernate) auto-generates SQL from Java annotations.
+            That's convenient, but:
+              - You don't learn SQL (bad for interviews)
+              - Auto-generated queries can be slow for analytics
+              - You lose control over complex GROUP BY queries
+            JDBC lets us write our OWN SQL — which is the whole
+            point of this learning project.
+
+            REAL-LIFE: JDBC is like driving a manual car — you learn
+            how the engine works. JPA is automatic — convenient but
+            you don't understand what's happening under the hood.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+
+        <!--
+            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            3. POSTGRESQL DRIVER
+            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            WHAT: The JDBC driver for PostgreSQL. It's the
+            "translator" between Java and PostgreSQL.
+
+            WHY: Java speaks Java. PostgreSQL speaks its own
+            wire protocol. This driver translates between them.
+            Without it, JdbcTemplate can't connect to Postgres.
+
+            SCOPE: "runtime" means this library is NOT needed
+            at compile time (your code never imports it directly).
+            It's only needed when the app RUNS and actually
+            connects to the database.
+
+            REAL-LIFE: Like a USB cable between your phone and laptop.
+            The apps don't know about the cable — they just send data.
+            The cable (driver) handles the physical connection.
+        -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!--
+            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            4. SPRING BOOT STARTER VALIDATION
+            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            WHAT: Adds Bean Validation (JSR 380):
+              - @NotBlank, @NotNull, @URL annotations
+              - Automatic validation of request bodies
+
+            WHY: When someone POSTs { "longUrl": "" } or
+            { "longUrl": "not-a-url" }, we need to reject it
+            with a clear 400 error. This library makes
+            validation declarative — you annotate fields instead
+            of writing if-else chains.
+
+            REAL-LIFE: Like a bouncer at a club checking IDs.
+            Instead of the bartender checking every person,
+            the bouncer (validation) stops bad input at the door.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!--
+            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            5. DOTENV JAVA
+            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            WHAT: Reads .env files and loads them as
+            environment variables.
+
+            WHY: Our DATABASE_URL is in .env. Spring Boot
+            can read OS environment variables, but during
+            local development it's easier to use a .env file.
+            This library bridges the gap.
+
+            WITHOUT THIS: You'd have to set DATABASE_URL in
+            your OS environment variables every time — annoying.
+
+            REAL-LIFE: Like a sticky note on your desk vs
+            memorizing a phone number. The .env file is the
+            sticky note — easy to reference, easy to change.
+        -->
+        <dependency>
+            <groupId>me.paulschwarz</groupId>
+            <artifactId>spring-dotenv</artifactId>
+            <version>4.0.0</version>
+        </dependency>
+
+    </dependencies>
+
+    <!--
+        ============================================
+        BUILD PLUGIN — Spring Boot Maven Plugin
+        ============================================
+        WHAT: Adds the `mvn spring-boot:run` command and
+        packages your app into a single executable JAR.
+
+        WHY: Without this plugin, Maven creates a plain JAR
+        that can't run on its own (no embedded server).
+        With it, you get a "fat JAR" containing your code
+        + Tomcat + all dependencies in one file.
+
+        For deployment (Render), you need this. You upload
+        ONE jar file, and it runs with `java -jar app.jar`.
+    -->
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>
