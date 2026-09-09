@@ -55,11 +55,14 @@ public class UrlRepository {
         KeyHolder keyHolder = new GeneratedKeyHolder();
 
         Instant createdAt = url.getCreatedAt() != null ? url.getCreatedAt() : Instant.now();
+        String initialShortCode = url.getShortCode() != null
+                ? url.getShortCode()
+                : "TMP" + (System.currentTimeMillis() % 10000000L);
 
         jdbcTemplate.update(connection -> {
             PreparedStatement ps = connection.prepareStatement(sql, new String[] { "id" });
             ps.setString(1, url.getLongUrl());
-            ps.setString(2, url.getShortCode());
+            ps.setString(2, initialShortCode);
             ps.setTimestamp(3, Timestamp.from(createdAt));
             ps.setTimestamp(4, url.getExpiresAt() != null ? Timestamp.from(url.getExpiresAt()) : null);
             return ps;
