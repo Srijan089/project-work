@@ -41,6 +41,12 @@ public class UrlRepository {
             url.setExpiresAt(expiresAtTs.toInstant());
         }
 
+        // user_id is nullable (existing anonymous links have NULL)
+        long userId = rs.getLong("user_id");
+        if (!rs.wasNull()) {
+            url.setUserId(userId);
+        }
+
         return url;
     };
 
@@ -51,7 +57,7 @@ public class UrlRepository {
      * @return saved Url entity with ID populated
      */
     public Url save(Url url) {
-        String sql = "INSERT INTO urls (long_url, short_code, created_at, expires_at) VALUES (?, ?, ?, ?)";
+        String sql = "INSERT INTO urls (long_url, short_code, created_at, expires_at, user_id) VALUES (?, ?, ?, ?, ?)";
         KeyHolder keyHolder = new GeneratedKeyHolder();
 
         Instant createdAt = url.getCreatedAt() != null ? url.getCreatedAt() : Instant.now();
@@ -65,6 +71,12 @@ public class UrlRepository {
             ps.setString(2, initialShortCode);
             ps.setTimestamp(3, Timestamp.from(createdAt));
             ps.setTimestamp(4, url.getExpiresAt() != null ? Timestamp.from(url.getExpiresAt()) : null);
+            // user_id can be null for anonymous links (backward compatibility)
+            if (url.getUserId() != null) {
+                ps.setLong(5, url.getUserId());
+            } else {
+                ps.setNull(5, java.sql.Types.BIGINT);
+            }
             return ps;
         }, keyHolder);
 
@@ -105,7 +117,7 @@ public class UrlRepository {
      * @return Optional containing the Url if found, or empty Optional
      */
     public Optional<Url> findByShortCode(String shortCode) {
-        String sql = "SELECT id, long_url, short_code, created_at, expires_at FROM urls WHERE short_code = ?";
+        String sql = "SELECT id, long_url, short_code, created_at, expires_at, user_id FROM urls WHERE short_code = ?";
         return jdbcTemplate.query(sql, URL_ROW_MAPPER, shortCode).stream().findFirst();
     }
 
@@ -116,8 +128,32 @@ public class UrlRepository {
      * @return Optional containing the Url if found, or empty Optional
      */
     public Optional<Url> findById(Long id) {
-        String sql = "SELECT id, long_url, short_code, created_at, expires_at FROM urls WHERE id = ?";
+        String sql = "SELECT id, long_url, short_code, created_at, expires_at, user_id FROM urls WHERE id = ?";
         return jdbcTemplate.query(sql, URL_ROW_MAPPER, id).stream().findFirst();
+    }
+
+    /**
+     * Finds a Url record by short code AND verifies it belongs to a specific user.
+     * Used for ownership verification when accessing stats.
+     *
+     * @param shortCode short URL identifier
+     * @param userId owner's user ID
+     * @return Optional containing the Url if found and owned by the user
+     */
+    public Optional<Url> findByShortCodeAndUserId(String shortCode, Long userId) {
+        String sql = "SELECT id, long_url, short_code, created_at, expires_at, user_id FROM urls WHERE short_code = ? AND user_id = ?";
+        return jdbcTemplate.query(sql, URL_ROW_MAPPER, shortCode, userId).stream().findFirst();
+    }
+
+    /**
+     * Retrieves all URLs owned by a specific user (for a "My Links" dashboard).
+     *
+     * @param userId owner's user ID
+     * @return list of Url entities owned by the user, ordered by creation date descending
+     */
+    public java.util.List<Url> findAllByUserId(Long userId) {
+        String sql = "SELECT id, long_url, short_code, created_at, expires_at, user_id FROM urls WHERE user_id = ? ORDER BY created_at DESC";
+        return jdbcTemplate.query(sql, URL_ROW_MAPPER, userId);
     }
 
     /**

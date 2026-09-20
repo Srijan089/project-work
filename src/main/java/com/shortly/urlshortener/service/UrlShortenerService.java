@@ -6,6 +6,7 @@ import com.shortly.urlshortener.dto.UrlStatsResponse;
 import com.shortly.urlshortener.exception.InvalidUrlException;
 import com.shortly.urlshortener.exception.UrlExpiredException;
 import com.shortly.urlshortener.exception.UrlNotFoundException;
+import com.shortly.urlshortener.exception.ResourceAccessDeniedException;
 import com.shortly.urlshortener.model.Click;
 import com.shortly.urlshortener.model.Url;
 import com.shortly.urlshortener.repository.ClickRepository;
@@ -45,12 +46,14 @@ public class UrlShortenerService {
 
     /**
      * Shortens a destination URL, generating a unique Base62 short code.
+     * Links are now bound to the authenticated user.
      *
      * @param request payload containing destination long URL
+     * @param userId ID of the authenticated user creating the link
      * @return response payload containing short code, short URL, and creation timestamp
      * @throws InvalidUrlException if long URL is malformed or points to a restricted host
      */
-    public ShortenResponse shortenUrl(ShortenRequest request) {
+    public ShortenResponse shortenUrl(ShortenRequest request, Long userId) {
         if (request == null || request.getLongUrl() == null) {
             throw new InvalidUrlException("URL cannot be null or empty");
         }
@@ -68,6 +71,7 @@ public class UrlShortenerService {
         Url url = new Url();
         url.setLongUrl(sanitizedUrl);
         url.setCreatedAt(Instant.now());
+        url.setUserId(userId); // Bind link to the user
 
         // 1. Initial save to generate primary key ID
         Url savedUrl = urlRepository.save(url);
@@ -122,14 +126,25 @@ public class UrlShortenerService {
 
     /**
      * Retrieves aggregated click analytics for a given short code.
+     * VERIFIES OWNERSHIP: Only the user who created the link can view its stats.
      *
      * @param shortCode target short code
+     * @param userId ID of the authenticated user requesting stats
      * @return analytics response payload
      * @throws UrlNotFoundException if short code does not exist
+     * @throws ResourceAccessDeniedException if the link belongs to a different user
      */
-    public UrlStatsResponse getStats(String shortCode) {
+    public UrlStatsResponse getStats(String shortCode, Long userId) {
+        // First check if the URL exists at all
         Url url = urlRepository.findByShortCode(shortCode)
                 .orElseThrow(() -> new UrlNotFoundException(shortCode));
+
+        // Then verify ownership
+        if (url.getUserId() == null || !url.getUserId().equals(userId)) {
+            log.warn("User {} attempted to access stats for shortCode {} owned by user {}", 
+                     userId, shortCode, url.getUserId());
+            throw new ResourceAccessDeniedException("Analytics for this URL", shortCode);
+        }
 
         long totalClicks = clickRepository.countByUrlId(url.getId());
         List<UrlStatsResponse.DailyClickStat> clicksByDate = clickRepository.getClicksByDate(url.getId());

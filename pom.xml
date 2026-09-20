@@ -240,7 +240,69 @@
 
         <!--
             ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-            6. TEST DEPENDENCIES
+            6. SPRING BOOT STARTER SECURITY
+            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            WHAT: Provides the entire Spring Security framework:
+              - BCryptPasswordEncoder (password hashing)
+              - SecurityFilterChain (HTTP request interception)
+              - @EnableWebSecurity, CSRF protection, session management
+
+            WHY WE NEED IT: We're adding JWT-based authentication.
+            Spring Security intercepts EVERY HTTP request and checks
+            if the user is authenticated and authorized before it
+            reaches our @RestController.
+
+            REAL-LIFE: Like the security checkpoint at an airport.
+            Every passenger (HTTP request) must pass through security
+            (filter chain) before reaching their gate (controller).
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+
+        <!--
+            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            7. JJWT — JSON Web Token Library
+            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            WHAT: The industry-standard Java library for creating,
+            signing, and parsing JWT tokens (by Stormpath/JJWT team).
+
+            Three JARs are needed:
+              - jjwt-api: The interfaces your code imports (compile-time)
+              - jjwt-impl: The actual implementation (runtime-only)
+              - jjwt-jackson: JSON serializer for JWT payloads (runtime-only)
+
+            WHY THREE JARS? Separation of concerns. Your code only
+            depends on the API interfaces. The implementation is
+            pluggable — you could swap jjwt-jackson for jjwt-gson
+            without changing a single line of your code.
+
+            REAL-LIFE: Like a car dashboard (API) vs. engine (impl)
+            vs. fuel type (jackson). You interact with the dashboard;
+            the engine and fuel are interchangeable under the hood.
+        -->
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-api</artifactId>
+            <version>0.12.6</version>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-impl</artifactId>
+            <version>0.12.6</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-jackson</artifactId>
+            <version>0.12.6</version>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!--
+            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            8. TEST DEPENDENCIES
             ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
             Spring Boot Starter Test & H2 Database for unit/integration testing
         -->

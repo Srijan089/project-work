@@ -13,7 +13,40 @@
 -- ==============================================================================
 
 -- ------------------------------------------------------------------------------
--- 1. URLS TABLE: Core URL Mapping Storage
+-- 1. USERS TABLE: Authentication & User Accounts
+-- ------------------------------------------------------------------------------
+-- Stores registered user credentials and roles.
+--
+-- Real-Life Analogy:
+-- Like the guest registry at a hotel front desk. Every guest (user) checks in
+-- with their name (email) and a room key is issued (JWT). The password stored
+-- here is never the actual password — it's a BCrypt hash (like storing a
+-- fingerprint scan instead of the actual finger).
+
+CREATE TABLE IF NOT EXISTS users (
+    -- Surrogate Primary Key: Auto-incrementing 64-bit integer.
+    id BIGSERIAL PRIMARY KEY,
+
+    -- User's email address — serves as the login username.
+    -- UNIQUE constraint prevents duplicate registrations.
+    email VARCHAR(255) NOT NULL UNIQUE,
+
+    -- BCrypt-hashed password (never stored as plain text).
+    -- BCrypt hashes are always 60 characters: "$2a$12$..." format.
+    -- VARCHAR(255) gives headroom for future algorithm upgrades.
+    password VARCHAR(255) NOT NULL,
+
+    -- Authorization role: 'ROLE_USER' or 'ROLE_ADMIN'.
+    -- Spring Security expects roles prefixed with "ROLE_".
+    role VARCHAR(50) NOT NULL DEFAULT 'ROLE_USER',
+
+    -- Timestamp when the account was registered.
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+
+
+-- ------------------------------------------------------------------------------
+-- 2. URLS TABLE: Core URL Mapping Storage
 -- ------------------------------------------------------------------------------
 -- Stores the relationship between the original URL and the shortened code.
 --
@@ -45,13 +78,22 @@ CREATE TABLE IF NOT EXISTS urls (
     expires_at TIMESTAMP WITH TIME ZONE
 );
 
+-- Add user ownership column to urls (nullable for backward compatibility with existing anonymous links).
+-- ON DELETE SET NULL means if a user account is deleted, their links become anonymous
+-- rather than being deleted — preserving existing short URLs and analytics.
+ALTER TABLE urls ADD COLUMN IF NOT EXISTS user_id BIGINT REFERENCES users(id) ON DELETE SET NULL;
+
+-- Index for fast lookup of all URLs owned by a specific user (e.g., "My Links" dashboard).
+CREATE INDEX IF NOT EXISTS idx_urls_user_id ON urls(user_id);
+
 -- Index for expiration cleanup / active link filtering:
 -- Speeds up queries like: SELECT * FROM urls WHERE expires_at > NOW();
 CREATE INDEX IF NOT EXISTS idx_urls_expires_at ON urls(expires_at);
 
 
+
 -- ------------------------------------------------------------------------------
--- 2. CLICKS TABLE: Event Logging for Analytics
+-- 3. CLICKS TABLE: Event Logging for Analytics
 -- ------------------------------------------------------------------------------
 -- Every time a user visits a shortened URL (GET /:shortCode), a record is inserted here.
 --
@@ -83,7 +125,7 @@ CREATE TABLE IF NOT EXISTS clicks (
 );
 
 -- ------------------------------------------------------------------------------
--- 3. ANALYTICS PERFORMANCE INDEXES
+-- 4. ANALYTICS PERFORMANCE INDEXES
 -- ------------------------------------------------------------------------------
 -- WHY THESE INDEXES ARE ESSENTIAL IN PRODUCTION & INTERVIEWS:
 

@@ -13,6 +13,7 @@ public class Url {
     private String shortCode;
     private Instant createdAt;
     private Instant expiresAt;
+    private Long userId;       // FK to users.id — nullable for anonymous (pre-auth) links
 
     public Url() {
     }
@@ -29,6 +30,15 @@ public class Url {
         this.shortCode = shortCode;
         this.createdAt = createdAt;
         this.expiresAt = expiresAt;
+    }
+
+    public Url(Long id, String longUrl, String shortCode, Instant createdAt, Instant expiresAt, Long userId) {
+        this.id = id;
+        this.longUrl = longUrl;
+        this.shortCode = shortCode;
+        this.createdAt = createdAt;
+        this.expiresAt = expiresAt;
+        this.userId = userId;
     }
 
     public Long getId() {
@@ -71,6 +81,14 @@ public class Url {
         this.expiresAt = expiresAt;
     }
 
+    public Long getUserId() {
+        return userId;
+    }
+
+    public void setUserId(Long userId) {
+        this.userId = userId;
+    }
+
     public boolean isExpired() {
         return expiresAt != null && Instant.now().isAfter(expiresAt);
     }
@@ -96,6 +114,7 @@ public class Url {
                 ", longUrl='" + longUrl + '\'' +
                 ", createdAt=" + createdAt +
                 ", expiresAt=" + expiresAt +
+                ", userId=" + userId +
                 '}';
     }
 }

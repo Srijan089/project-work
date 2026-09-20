@@ -7,10 +7,11 @@ import com.shortly.urlshortener.service.UrlShortenerService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
@@ -38,8 +39,10 @@ public class UrlShortenerController {
      */
     @PostMapping("/api/shorten")
     public ResponseEntity<ShortenResponse> shortenUrl(@Valid @RequestBody ShortenRequest request) {
-        log.info("Received request to shorten URL: {}", request.getLongUrl());
-        ShortenResponse response = urlShortenerService.shortenUrl(request);
+        Long userId = getAuthenticatedUserId();
+        log.info("Received request to shorten URL from user [{}]: {}", userId, request.getLongUrl());
+        
+        ShortenResponse response = urlShortenerService.shortenUrl(request, userId);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -77,9 +80,23 @@ public class UrlShortenerController {
      */
     @GetMapping("/api/stats/{shortCode}")
     public ResponseEntity<UrlStatsResponse> getStats(@PathVariable String shortCode) {
-        log.info("Received request for stats of short code: {}", shortCode);
-        UrlStatsResponse stats = urlShortenerService.getStats(shortCode);
+        Long userId = getAuthenticatedUserId();
+        log.info("Received request for stats of short code [{}] from user [{}]", shortCode, userId);
+        
+        UrlStatsResponse stats = urlShortenerService.getStats(shortCode, userId);
         return ResponseEntity.ok(stats);
+    }
+
+    /**
+     * Helper to extract the authenticated user's ID from the SecurityContext.
+     * Assumes the request has passed through JwtAuthenticationFilter.
+     */
+    private Long getAuthenticatedUserId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getDetails() instanceof Long) {
+            return (Long) authentication.getDetails();
+        }
+        return null;
     }
 
     private String extractHeader(HttpServletRequest request, String... headerNames) {
