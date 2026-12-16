@@ -3,14 +3,12 @@ package com.shortly.urlshortener.repository;
 import com.shortly.urlshortener.dto.UrlStatsResponse;
 import com.shortly.urlshortener.model.Click;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
 import java.sql.Date;
 import java.sql.PreparedStatement;
-import java.sql.Statement;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
@@ -26,22 +24,6 @@ public class ClickRepository {
     public ClickRepository(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
     }
-
-    private static final RowMapper<Click> CLICK_ROW_MAPPER = (rs, rowNum) -> {
-        Click click = new Click();
-        click.setId(rs.getLong("id"));
-        click.setUrlId(rs.getLong("url_id"));
-
-        Timestamp clickedAtTs = rs.getTimestamp("clicked_at");
-        if (clickedAtTs != null) {
-            click.setClickedAt(clickedAtTs.toInstant());
-        }
-
-        click.setReferrer(rs.getString("referrer"));
-        click.setUserAgent(rs.getString("user_agent"));
-        click.setIpAddress(rs.getString("ip_address"));
-        return click;
-    };
 
     /**
      * Saves a new Click event record into the database and returns the saved entity with generated ID.
