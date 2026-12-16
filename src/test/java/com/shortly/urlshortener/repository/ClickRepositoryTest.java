@@ -36,7 +36,8 @@ class ClickRepositoryTest {
                 long_url TEXT NOT NULL,
                 short_code VARCHAR(10) NOT NULL UNIQUE,
                 created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
-                expires_at TIMESTAMP WITH TIME ZONE
+                expires_at TIMESTAMP WITH TIME ZONE,
+                user_id BIGINT
             );
         """);
 

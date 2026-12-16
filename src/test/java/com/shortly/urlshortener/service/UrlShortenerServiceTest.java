@@ -4,6 +4,7 @@ import com.shortly.urlshortener.dto.ShortenRequest;
 import com.shortly.urlshortener.dto.ShortenResponse;
 import com.shortly.urlshortener.dto.UrlStatsResponse;
 import com.shortly.urlshortener.exception.InvalidUrlException;
+import com.shortly.urlshortener.exception.ResourceAccessDeniedException;
 import com.shortly.urlshortener.exception.UrlExpiredException;
 import com.shortly.urlshortener.exception.UrlNotFoundException;
 import com.shortly.urlshortener.model.Click;
@@ -44,6 +45,7 @@ class UrlShortenerServiceTest {
     private UrlShortenerService urlShortenerService;
 
     private static final String BASE_URL = "http://localhost:8080";
+    private static final Long TEST_USER_ID = 1L;
 
     @BeforeEach
     void setUp() {
@@ -64,7 +66,7 @@ class UrlShortenerServiceTest {
         when(urlRepository.save(any(Url.class))).thenReturn(mockSavedUrl);
         when(urlRepository.updateShortCode(eq(125L), anyString())).thenReturn(1);
 
-        ShortenResponse response = urlShortenerService.shortenUrl(request);
+        ShortenResponse response = urlShortenerService.shortenUrl(request, TEST_USER_ID);
 
         String expectedShortCode = Base62.encode(125L);
         assertThat(response).isNotNull();
@@ -80,11 +82,11 @@ class UrlShortenerServiceTest {
     @Test
     @DisplayName("shortenUrl() should throw InvalidUrlException when input request or longUrl is null")
     void shortenUrl_NullInput_ThrowsInvalidUrlException() {
-        assertThatThrownBy(() -> urlShortenerService.shortenUrl(null))
+        assertThatThrownBy(() -> urlShortenerService.shortenUrl(null, TEST_USER_ID))
                 .isInstanceOf(InvalidUrlException.class)
                 .hasMessageContaining("URL cannot be null or empty");
 
-        assertThatThrownBy(() -> urlShortenerService.shortenUrl(new ShortenRequest(null)))
+        assertThatThrownBy(() -> urlShortenerService.shortenUrl(new ShortenRequest(null), TEST_USER_ID))
                 .isInstanceOf(InvalidUrlException.class)
                 .hasMessageContaining("URL cannot be null or empty");
     }
@@ -94,7 +96,7 @@ class UrlShortenerServiceTest {
     void shortenUrl_MalformedUrl_ThrowsInvalidUrlException() {
         ShortenRequest request = new ShortenRequest("ftp://invalid-protocol.com");
 
-        assertThatThrownBy(() -> urlShortenerService.shortenUrl(request))
+        assertThatThrownBy(() -> urlShortenerService.shortenUrl(request, TEST_USER_ID))
                 .isInstanceOf(InvalidUrlException.class)
                 .hasMessageContaining("Invalid URL format");
 
@@ -106,7 +108,7 @@ class UrlShortenerServiceTest {
     void shortenUrl_RestrictedHost_ThrowsInvalidUrlException() {
         ShortenRequest request = new ShortenRequest("http://localhost:8080/admin");
 
-        assertThatThrownBy(() -> urlShortenerService.shortenUrl(request))
+        assertThatThrownBy(() -> urlShortenerService.shortenUrl(request, TEST_USER_ID))
                 .isInstanceOf(InvalidUrlException.class)
                 .hasMessageContaining("restricted internal host");
 
@@ -192,6 +194,7 @@ class UrlShortenerServiceTest {
         mockUrl.setShortCode(shortCode);
         mockUrl.setLongUrl(longUrl);
         mockUrl.setCreatedAt(createdAt);
+        mockUrl.setUserId(TEST_USER_ID);
 
         List<UrlStatsResponse.DailyClickStat> dailyStats = List.of(
                 new UrlStatsResponse.DailyClickStat(LocalDate.now(), 15L),
@@ -208,7 +211,7 @@ class UrlShortenerServiceTest {
         when(clickRepository.getClicksByDate(urlId)).thenReturn(dailyStats);
         when(clickRepository.getTopReferrers(urlId, 5)).thenReturn(topReferrers);
 
-        UrlStatsResponse response = urlShortenerService.getStats(shortCode);
+        UrlStatsResponse response = urlShortenerService.getStats(shortCode, TEST_USER_ID);
 
         assertThat(response).isNotNull();
         assertThat(response.getShortCode()).isEqualTo(shortCode);
@@ -225,9 +228,27 @@ class UrlShortenerServiceTest {
     void getStats_NotFound_ThrowsUrlNotFoundException() {
         when(urlRepository.findByShortCode("unknown")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> urlShortenerService.getStats("unknown"))
+        assertThatThrownBy(() -> urlShortenerService.getStats("unknown", TEST_USER_ID))
                 .isInstanceOf(UrlNotFoundException.class)
                 .hasMessageContaining("Short URL not found for code: unknown");
+
+        verifyNoInteractions(clickRepository);
+    }
+
+    @Test
+    @DisplayName("getStats() should throw ResourceAccessDeniedException when user does not own URL")
+    void getStats_NotOwner_ThrowsResourceAccessDeniedException() {
+        String shortCode = "other01";
+        Url mockUrl = new Url();
+        mockUrl.setId(50L);
+        mockUrl.setShortCode(shortCode);
+        mockUrl.setLongUrl("https://github.com");
+        mockUrl.setUserId(999L);
+
+        when(urlRepository.findByShortCode(shortCode)).thenReturn(Optional.of(mockUrl));
+
+        assertThatThrownBy(() -> urlShortenerService.getStats(shortCode, TEST_USER_ID))
+                .isInstanceOf(ResourceAccessDeniedException.class);
 
         verifyNoInteractions(clickRepository);
     }
